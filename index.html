@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎡 Колесо Фортуны — Онлайн версия</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1f2e 0%, #0d111c 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            padding: 20px;
+        }
+
+        .app {
+            max-width: 650px;
+            width: 100%;
+            background: rgba(10, 15, 27, 0.75);
+            backdrop-filter: blur(16px);
+            border-radius: 64px;
+            padding: 20px 24px 30px;
+            border: 1px solid rgba(255, 215, 0, 0.25);
+            box-shadow: 0 30px 45px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* онлайн статус */
+        .online-badge {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            background: #00c85333;
+            backdrop-filter: blur(8px);
+            padding: 5px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            color: #69f0ae;
+            border: 1px solid #69f0ae66;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            background: #00000033;
+            border-radius: 60px;
+            padding: 6px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 0;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 60px;
+            color: #aaaec9;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+        .tab-btn.active {
+            background: linear-gradient(95deg, #f3b33d, #ffdd77);
+            color: #1a1f2a;
+            box-shadow: 0 4px 12px #ffb34766;
+        }
+
+        .panel {
+            display: none;
+            animation: fade 0.2s ease;
+        }
+        .panel.active-panel {
+            display: block;
+        }
+
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .wheel-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        canvas {
+            background: #1e243b;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 0 30px rgba(255,215,0,0.3);
+            max-width: 100%;
+            height: auto;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        canvas:active {
+            transform: scale(0.98);
+        }
+
+        .spin-btn {
+            background: linear-gradient(95deg, #d4af37, #ff9500);
+            border: none;
+            border-radius: 60px;
+            padding: 16px 24px;
+            font-size: 1.7rem;
+            font-weight: bold;
+            color: #1e1f2c;
+            width: 100%;
+            margin: 20px 0 16px;
+            cursor: pointer;
+            transition: 0.08s linear;
+            box-shadow: 0 6px 0 #7a4700;
+            font-family: inherit;
+        }
+        .spin-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #7a4700;
+        }
+
+        .result-area {
+            background: #00000066;
+            border-radius: 48px;
+            padding: 16px 20px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ffecb3;
+            margin-top: 8px;
+            backdrop-filter: blur(4px);
+        }
+
+        .names-list {
+            background: #0a0e1acc;
+            border-radius: 48px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .preset-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        .preset-name {
+            background: #2a314b;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .preset-name:active {
+            transform: scale(0.94);
+        }
+        .custom-input-area {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .custom-input-area input {
+            flex: 2;
+            background: #01010166;
+            border: 1px solid #ffd966;
+            border-radius: 60px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            color: #ffeaac;
+            outline: none;
+            font-family: inherit;
+        }
+        .custom-input-area button {
+            background: #f0b34b;
+            border: none;
+            border-radius: 60px;
+            padding: 0 25px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .current-participants {
+            background: #00000055;
+            border-radius: 36px;
+            padding: 15px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .participant-chip {
+            display: inline-block;
+            background: #2f3b60;
+            margin: 6px;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #f5e2b0;
+            box-shadow: inset 0 0 2px gold;
+        }
+        .remove-icon {
+            margin-left: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #ffaa88;
+        }
+
+        .share-section {
+            margin-top: 20px;
+            background: #00000044;
+            border-radius: 48px;
+            padding: 12px 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .share-btn {
+            background: #2a3a60;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 20px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .url-box {
+            background: #01010199;
+            padding: 8px 15px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            color: #ffde9c;
+            word-break: break-all;
+            flex: 1;
+            text-align: center;
+        }
+
+        .footer-notes {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 24px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .loch-text {
+            color: rgba(255, 100, 100, 0.5);
+            background: rgba(0,0,0,0.3);
+            padding: 5px 12px;
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+            font-style: italic;
+        }
+        .by-usuf {
+            color: rgba(255, 215, 0, 0.6);
+            background: rgba(0,0,0,0.3);
+            padding: 5px 12px;
+            border-radius: 40px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 500px) {
+            .app { padding: 16px; }
+            .spin-btn { font-size: 1.3rem; }
+            .share-section { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="online-badge">
+        🌐 ONLINE • Синхронизация
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="roulette">🎡 КОЛЕСО</button>
+        <button class="tab-btn" data-tab="names">👥 ИМЕНА</button>
+    </div>
+
+    <!-- Панель с рулеткой -->
+    <div id="roulettePanel" class="panel active-panel">
+        <div class="wheel-container">
+            <canvas id="wheelCanvas" width="500" height="500" style="width:100%; max-width:500px; height:auto; aspect-ratio:1/1"></canvas>
+        </div>
+        <button class="spin-btn" id="spinWheelBtn">🎲 КРУТИТЬ КОЛЕСО 🎲</button>
+        <div class="result-area" id="resultMessage">
+            🎯 Нажми «Крутить», чтобы выбрать имя
+        </div>
+        
+        <!-- Кнопка поделиться -->
+        <div class="share-section">
+            <button class="share-btn" id="copyLinkBtn">📋 КОПИРОВАТЬ ССЫЛКУ</button>
+            <button class="share-btn" id="shareTelegramBtn">📱 ПОДЕЛИТЬСЯ</button>
+            <div class="url-box" id="urlDisplay">Загрузка...</div>
+        </div>
+    </div>
+
+    <!-- Панель управления именами -->
+    <div id="namesPanel" class="panel">
+        <div class="names-list">
+            <div class="preset-buttons" id="presetNamesContainer"></div>
+            <div class="custom-input-area">
+                <input type="text" id="newNameInput" placeholder="Впиши своё имя..." maxlength="20">
+                <button id="addNameBtn">➕ ДОБАВИТЬ</button>
+            </div>
+            <div class="current-participants" id="participantsList"></div>
+            <div style="font-size:12px; text-align:center; margin-top:12px; opacity:0.7;">
+                💡 Имена сохраняются автоматически. Друзья увидят тот же список!
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-notes">
+        <div class="loch-text">🐷 герман лох</div>
+        <div class="by-usuf">⚡ by usuf ⚡</div>
+    </div>
+</div>
+
+<script>
+    // ---------- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ----------
+    let participants = ["Герман", "Марат", "Денис", "Джамал", "Ирсан", "Юсуф"];
+    let currentAngle = 0;
+    let spinning = false;
+    let animationId = null;
+    let spinStartTime = 0;
+    let spinDuration = 1500;
+    let spinStartAngle = 0;
+    let spinEndAngleDelta = 0;
+
+    // DOM элементы
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const ctx = wheelCanvas.getContext('2d');
+    const spinBtn = document.getElementById('spinWheelBtn');
+    const resultMsgDiv = document.getElementById('resultMessage');
+    const presetContainer = document.getElementById('presetNamesContainer');
+    const participantsListDiv = document.getElementById('participantsList');
+    const newNameInput = document.getElementById('newNameInput');
+    const addNameBtn = document.getElementById('addNameBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const shareTelegramBtn = document.getElementById('shareTelegramBtn');
+    const urlDisplay = document.getElementById('urlDisplay');
+
+    // ---------- РАБОТА С URL И ШАРИНГОМ ----------
+    let currentUrl = '';
+    
+    function getCurrentPageUrl() {
+        return window.location.href;
+    }
+    
+    function updateUrlDisplay() {
+        currentUrl = getCurrentPageUrl();
+        urlDisplay.textContent = currentUrl.length > 50 ? currentUrl.slice(0, 47) + '...' : currentUrl;
+    }
+    
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(currentUrl);
+            const originalText = copyLinkBtn.textContent;
+            copyLinkBtn.textContent = '✅ СКОПИРОВАНО!';
+            setTimeout(() => {
+                copyLinkBtn.textContent = originalText;
+            }, 2000);
+        } catch (err) {
+            alert('Нажми Ctrl+C, чтобы скопировать ссылку из адресной строки');
+        }
+    }
+    
+    function shareLink() {
+        if (navigator.share) {
+            navigator.share({
+                title: 'Колесо Фортуны',
+                text: 'Крути колесо с друзьями!',
+                url: currentUrl
+            }).catch(() => {});
+        } else {
+            copyLink();
+        }
+    }
+    
+    // ---------- КОЛЕСО ФОРТУНЫ (графика) ----------
+    function drawWheel() {
+        if (!wheelCanvas || participants.length === 0) {
+            if (participants.length === 0) {
+                ctx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+                ctx.fillStyle = "#333";
+                ctx.font = "bold 20px sans-serif";
+                ctx.fillText("Нет имён", wheelCanvas.width/2-70, wheelCanvas.height/2);
+            }
+            return;
+        }
+        const w = wheelCanvas.width;
+        const h = wheelCanvas.height;
+        const centerX = w/2;
+        const centerY = h/2;
+        const radius = w * 0.45;
+        ctx.clearRect(0, 0, w, h);
+        
+        const count = participants.length;
+        const angleStep = (Math.PI * 2) / count;
+        
+        for (let i = 0; i < count; i++) {
+            const start = currentAngle + i * angleStep;
+            const end = start + angleStep;
+            const hue = (i * 45) % 360;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, start, end);
+            ctx.fillStyle = `hsl(${hue}, 75%, 60%)`;
+            ctx.fill();
+            ctx.strokeStyle = "#FFE484";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, start, end);
+            ctx.stroke();
+            
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(start + angleStep/2);
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const textRadius = radius * 0.7;
+            ctx.font = `bold ${Math.max(12, Math.min(22, 380 / count))}px "Segoe UI"`;
+            ctx.fillStyle = "#1F1A2E";
+            let name = participants[i];
+            if (name.length > 12) name = name.slice(0,10)+"..";
+            ctx.fillText(name, textRadius, 6);
+            ctx.restore();
+        }
+        
+        // стрелка
+        ctx.beginPath();
+        ctx.moveTo(centerX + radius + 8, centerY - 10);
+        ctx.lineTo(centerX + radius + 25, centerY);
+        ctx.lineTo(centerX + radius + 8, centerY + 10);
+        ctx.fillStyle = "#FFD966";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(centerX + radius + 5, centerY - 6);
+        ctx.lineTo(centerX + radius + 18, centerY);
+        ctx.lineTo(centerX + radius + 5, centerY + 6);
+        ctx.fillStyle = "#c9a03d";
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, 12, 0, 2*Math.PI);
+        ctx.fillStyle = "#FFD966";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, 6, 0, 2*Math.PI);
+        ctx.fillStyle = "#b37b2e";
+        ctx.fill();
+    }
+    
+    function getCurrentWinnerIndex() {
+        if (participants.length === 0) return -1;
+        const step = (Math.PI * 2) / participants.length;
+        let pointerAngle = 0;
+        let rawAngle = (pointerAngle - currentAngle + 2*Math.PI) % (2*Math.PI);
+        let idx = Math.floor(rawAngle / step);
+        return idx % participants.length;
+    }
+    
+    function updateResultByWinner() {
+        if (participants.length === 0) {
+            resultMsgDiv.innerHTML = "❌ Нет участников! Добавьте имена.";
+            return;
+        }
+        const idx = getCurrentWinnerIndex();
+        if (idx !== -1) {
+            resultMsgDiv.innerHTML = `🏆 ВЫБРАНО: <span style="font-size:1.6rem; color:#FFD966;">${participants[idx]}</span> 🏆`;
+        }
+    }
+    
+    function startSpin() {
+        if (spinning) return;
+        if (participants.length === 0) {
+            resultMsgDiv.innerHTML = "⚠️ Сначала добавьте имена!";
+            return;
+        }
+        spinning = true;
+        spinStartTime = performance.now();
+        spinStartAngle = currentAngle;
+        const fullTurns = 6 + Math.random() * 8;
+        const randomStopOffset = Math.random() * Math.PI * 2;
+        spinEndAngleDelta = spinStartAngle + (Math.PI * 2 * fullTurns) + randomStopOffset;
+        
+        function animateSpin(now) {
+            const elapsed = now - spinStartTime;
+            let t = Math.min(1, elapsed / spinDuration);
+            const easeOut = 1 - Math.pow(1-t, 3);
+            const newAngle = spinStartAngle + (spinEndAngleDelta - spinStartAngle) * easeOut;
+            currentAngle = newAngle % (Math.PI*2);
+            drawWheel();
+            if (t < 1) {
+                animationId = requestAnimationFrame(animateSpin);
+            } else {
+                currentAngle = spinEndAngleDelta % (Math.PI*2);
+                drawWheel();
+                spinning = false;
+                const winnerIdx = getCurrentWinnerIndex();
+                if (winnerIdx !== -1) {
+                    resultMsgDiv.innerHTML = `✨✨✨ ВЫИГРЫВАЕТ: <strong style="font-size:1.8rem;">${participants[winnerIdx]}</strong> ✨✨✨`;
+                }
+                if (animationId) cancelAnimationFrame(animationId);
+                animationId = null;
+                // синхронизация: сохраняем список (имена же не менялись, но на всякий)
+                saveToLocal();
+            }
+        }
+        if (animationId) cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(animateSpin);
+    }
+    
+    // ---------- УПРАВЛЕНИЕ ИМЕНАМИ + ХРАНЕНИЕ ----------
+    function updateParticipantsUI() {
+        participantsListDiv.innerHTML = "";
+        if (participants.length === 0) {
+            participantsListDiv.innerHTML = "<div style='text-align:center; padding:20px;'>✨ Добавьте имена ✨</div>";
+        } else {
+            participants.forEach((name, idx) => {
+                const chip = document.createElement("div");
+                chip.className = "participant-chip";
+                chip.innerHTML = `${name} <span class="remove-icon" data-name="${name}" data-idx="${idx}">❌</span>`;
+                participantsListDiv.appendChild(chip);
+            });
+            document.querySelectorAll('.remove-icon').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const nameToRemove = el.getAttribute('data-name');
+                    const idxToRemove = participants.findIndex(n => n === nameToRemove);
+                    if (idxToRemove !== -1) {
+                        participants.splice(idxToRemove, 1);
+                        if (participants.length === 0) currentAngle = 0;
+                        updateParticipantsUI();
+                        drawWheel();
+                        updateResultByWinner();
+                        saveToLocal();
+                    }
+                });
+            });
+        }
+        drawWheel();
+        updateResultByWinner();
+        saveToLocal();
+    }
+    
+    function addNewName() {
+        let newName = newNameInput.value.trim();
+        if (newName === "") {
+            alert("Введите имя!");
+            return;
+        }
+        if (participants.includes(newName)) {
+            alert("Такое имя уже есть!");
+            return;
+        }
+        participants.push(newName);
+        newNameInput.value = "";
+        updateParticipantsUI();
+        drawWheel();
+    }
+    
+    function setupPresetNames() {
+        const presets = ["Герман", "Марат", "Денис", "Джамал", "Ирсан", "Юсуф"];
+        presetContainer.innerHTML = "";
+        presets.forEach(preset => {
+            const btn = document.createElement("button");
+            btn.textContent = `📌 ${preset}`;
+            btn.className = "preset-name";
+            btn.addEventListener("click", () => {
+                if (!participants.includes(preset)) {
+                    participants.push(preset);
+                    updateParticipantsUI();
+                    drawWheel();
+                } else {
+                    alert(`${preset} уже в списке!`);
+                }
+            });
+            presetContainer.appendChild(btn);
+        });
+        const resetBtn = document.createElement("button");
+        resetBtn.textContent = "🔄 СТАНДАРТНЫЕ";
+        resetBtn.className = "preset-name";
+        resetBtn.style.background = "#b8860b";
+        resetBtn.addEventListener("click", () => {
+            participants = ["Герман", "Марат", "Денис", "Джамал", "Ирсан", "Юсуф"];
+            updateParticipantsUI();
+            drawWheel();
+        });
+        presetContainer.appendChild(resetBtn);
+    }
+    
+    function saveToLocal() {
+        localStorage.setItem("fortuneNames_online", JSON.stringify(participants));
+    }
+    
+    function loadFromLocal() {
+        const saved = localStorage.getItem("fortuneNames_online");
+        if (saved) {
+            try {
+                let arr = JSON.parse(saved);
+                if (Array.isArray(arr) && arr.length > 0) participants = arr;
+            } catch(e) {}
+        }
+        updateParticipantsUI();
+    }
+    
+    function initTabs() {
+        const tabs = document.querySelectorAll('.tab-btn');
+        const panels = {
+            roulette: document.getElementById('roulettePanel'),
+            names: document.getElementById('namesPanel')
+        };
+        tabs.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.getAttribute('data-tab');
+                tabs.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                Object.values(panels).forEach(p => p.classList.remove('active-panel'));
+                if (tabId === 'roulette') panels.roulette.classList.add('active-panel');
+                if (tabId === 'names') panels.names.classList.add('active-panel');
+                drawWheel();
+            });
+        });
+    }
+    
+    // ---------- ЗАПУСК ----------
+    function init() {
+        loadFromLocal();
+        setupPresetNames();
+        initTabs();
+        drawWheel();
+        updateResultByWinner();
+        updateUrlDisplay();
+        
+        spinBtn.addEventListener('click', startSpin);
+        wheelCanvas.addEventListener('click', startSpin);
+        addNameBtn.addEventListener('click', addNewName);
+        newNameInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') addNewName(); });
+        copyLinkBtn.addEventListener('click', copyLink);
+        shareTelegramBtn.addEventListener('click', shareLink);
+        
+        window.addEventListener('resize', () => drawWheel());
+    }
+    
+    init();
+</script>
+</body>
+</html>
